@@ -15,6 +15,11 @@
 | `0404ad9` | 阶段汇总 | 2026-11-02 至 2026-11-07 多组 Prompt | 95 个文件 | 阶段集成；提交粒度过粗 |
 | `41991f0` | 知识图谱树状化 | `2026-11-11-knowledge-tree-resource-completion-prompts.md` 第 01 条 | `KnowledgeMap.vue` | 构建与浏览器截图 |
 | `87389c0` | 资源完成标记 | 同上第 02 条 | `KnowledgeMap.vue` | 完成状态与刷新验证 |
+| `9bf8853` | 密钥脱敏 | 项目安全审查 | `backend/app/core/config.py`、`.gitignore` | 跟踪文件密钥扫描 |
+| `76b2260` | AI 演进材料 | `docs/prompts/` 全部记录 | `docs/ai-evolution/`、`docs/git-history/` | Prompt 数量与来源核对 |
+| `03b5c22` | 技术报告与演示脚本 | 项目文档整理 | `docs/*.docx`、`docs/*.pdf` | 文件完整性检查 |
+| `c4d4727` | 截图与复现指南 | 项目运行验收 | `README.md`、`docs/screenshots/`、`docs/reproduction/` | `npm run build`、Python 编译、健康检查 |
+| `e48af4f` | Git 演进日志 | 本文档映射 | `docs/git-history/git-log-index.txt` | `git log` 导出 |
 
 ## 说明
 
