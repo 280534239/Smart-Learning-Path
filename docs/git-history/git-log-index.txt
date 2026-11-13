@@ -1,0 +1,20 @@
+3e54148	2026-10-31T11:22:56+08:00	pycharm-python-test	feat: initialize smart learning path skeleton
+c5e0e3d	2026-11-02T20:00:06+08:00	pycharm-python-test	修改后第一版
+4e684fa	2026-11-02T20:28:54+08:00	pycharm-python-test	AI小助手悬浮窗
+3c93d8a	2026-11-02T21:09:54+08:00	pycharm-python-test	学习内容功能完善
+a349906	2026-11-03T17:22:42+08:00	pycharm-python-test	页面优化
+c32bf34	2026-11-03T22:45:30+08:00	pycharm-python-test	添加初始诊断
+ea8dd13	2026-11-03T22:45:43+08:00	pycharm-python-test	添加初始诊断
+ea91c1f	2026-11-03T23:41:08+08:00	pycharm-python-test	用户数据独立
+0887c80	2026-11-04T00:07:25+08:00	pycharm-python-test	诊断优化
+cd0ba06	2026-11-04T23:53:18+08:00	pycharm-python-test	生成学习内容优化
+2e63512	2026-11-05T00:20:52+08:00	pycharm-python-test	生成学习内容bug优化
+a9c6d93	2026-11-05T00:44:44+08:00	pycharm-python-test	添加用户中心
+1cc9464	2026-11-05T00:48:09+08:00	pycharm-python-test	添加用户中心
+0404ad9	2026-11-07T00:47:32+08:00	pycharm-python-test	all
+41991f0	2026-11-11T21:00:24+08:00	pycharm-python-test	完善知识图谱
+87389c0	2026-11-11T22:20:51+08:00	pycharm-python-test	完善学习资源功能
+9bf8853	2026-11-13T13:14:46+08:00	pycharm-python-test	security: remove hardcoded AI credentials
+76b2260	2026-11-13T13:15:22+08:00	pycharm-python-test	docs: add AI evolution evidence and prompt history
+03b5c22	2026-11-13T13:16:33+08:00	pycharm-python-test	docs: add technical report and demo script
+c4d4727	2026-11-13T13:16:46+08:00	pycharm-python-test	docs: add verified screenshots and reproduction guide
