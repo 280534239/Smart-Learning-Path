@@ -4,9 +4,18 @@
 
 ## 项目截图
 
-![智学路径项目截图占位](docs/screenshots/preview-placeholder.svg)
+![智学路径学习看板](docs/screenshots/dashboard.png)
 
-> 实际截图可放入 `docs/screenshots/` 并替换 README 中的占位图片。
+## 提交材料
+
+- [AI 协同演进材料](docs/ai-evolution/README.md)
+- [核心 Prompt 链](docs/ai-evolution/core-prompt-chains.md)
+- [完整 Prompt 记录](docs/prompts/all-prompt-records.md)
+- [提交与 Prompt 映射](docs/git-history/commit-prompt-map.md)
+- [10 分钟复现与验收](docs/reproduction/README.md)
+- [复现性声明](docs/reproduction/reproduction-declaration.md)
+- [凭据轮换清单](docs/security/credential-rotation-checklist.md)
+- [页面截图索引](docs/screenshots/README.md)
 
 ## 核心功能
 
@@ -71,6 +80,32 @@ smart-learning-path/
 └── README.md
 ```
 
+## 10 分钟极速复现
+
+以下时间按首次安装、网络正常、已有 MySQL 8.0 计算：
+
+| 时间 | 步骤 | 预期结果 |
+| --- | --- | --- |
+| 0:00-1:00 | 克隆仓库 | 看到前后端目录 |
+| 1:00-2:30 | 创建 `backend/.env` | 数据库和 AI Key 配置完成 |
+| 2:30-4:30 | 安装后端依赖并启动 MySQL | `127.0.0.1:3307` 可连接 |
+| 4:30-6:00 | 启动 FastAPI | `/api/health` 返回 `200` |
+| 6:00-7:30 | 安装前端依赖并启动 Vite | `http://127.0.0.1:5173` 可打开 |
+| 7:30-10:00 | 注册并完成基础验收 | 进入学习内容创建或学习看板 |
+
+如果依赖需要首次下载，网络时间可能超过 10 分钟。评审环境建议提前缓存 Python wheel 和 npm 包。
+
+### 已验证环境
+
+| 组件 | 已验证版本 | 最低建议 |
+| --- | --- | --- |
+| Python | 3.12.16 | 3.11+ |
+| Node.js | 24.18.0 | 20+ |
+| npm | 11.16.0 | 10+ |
+| MySQL | 8.0.46 | 8.0+ |
+| PowerShell | 7.6.5 | 7+ |
+| Microsoft Edge | 157.0.4341.46 | 最新稳定版 |
+
 ## 快速启动
 
 ### 环境要求
@@ -85,12 +120,11 @@ smart-learning-path/
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
 Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\scripts\start_mysql.ps1
-python run.py
+.\.venv\Scripts\python.exe run.py
 ```
 
 macOS / Linux 激活虚拟环境：
@@ -121,7 +155,7 @@ source .venv/bin/activate
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -156,6 +190,7 @@ AI_ASSISTANT_MODEL_NAME=deepseek-chat
 - 生产环境必须替换 `JWT_SECRET_KEY`。
 - 生产环境必须替换示例数据库账号和密码，并限制数据库只允许应用服务器访问。
 - `AI_API_KEY` 留空或保留示例占位值时，AI 答疑使用本地模拟回答。
+- 新学习内容的图谱和题目生成需要有效的 `AI_API_KEY`；未配置时只能验证已有内容或错误提示。
 - AI 答疑与内容生成默认使用 `deepseek-chat`，可通过
   `AI_MODEL_NAME` 和 `AI_CHAT_MODEL_NAME` 分别切换。
 - `AI_BASE_URL` 用于内容生成，`AI_CHAT_BASE_URL` 用于 AI 答疑，两者都复用 `AI_API_KEY`。
@@ -207,6 +242,38 @@ AI_ASSISTANT_MODEL_NAME=deepseek-chat
 5. 进入练习页提交答案，检查错题自动进入错题本。
 6. 在 AI 答疑页提问，未配置 Key 时确认模拟回答正常。
 7. 查看学习路径，点击节点验证详情与练习跳转。
+
+## 复现验收
+
+基础运行：
+
+- [ ] 后端健康检查返回 `code: 200`
+- [ ] Swagger 可打开
+- [ ] 前端返回 HTTP 200
+- [ ] 浏览器控制台没有阻断级错误
+
+核心流程：
+
+- [ ] 注册和登录
+- [ ] 创建学习内容
+- [ ] 完成必做初始诊断
+- [ ] 查看历史诊断雷达图
+- [ ] 查看知识图谱和学习路径
+- [ ] 完成练习并检查错题本
+- [ ] 发起 AI 答疑
+- [ ] 切换学习内容后数据同步切换
+
+构建检查：
+
+```powershell
+cd frontend
+npm run build
+
+cd ..\backend
+.\.venv\Scripts\python.exe -m compileall -q app
+```
+
+环境问题和复现记录见 [docs/reproduction](docs/reproduction/README.md)。
 
 ## 生产构建
 
