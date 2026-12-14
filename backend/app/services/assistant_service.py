@@ -62,12 +62,18 @@ class AssistantService:
                 if context_subject != graph.subject:
                     knowledge_context = None
 
-        chunks = await rag_service.retrieve(
-            payload.message,
-            subject=graph.subject,
-            knowledge_context=knowledge_context,
-            top_k=3,
-        )
+        try:
+            chunks = await rag_service.retrieve(
+                payload.message,
+                subject=graph.subject,
+                knowledge_context=knowledge_context,
+                top_k=3,
+            )
+        except Exception:
+            logger.exception(
+                "小助手检索知识片段失败，继续使用模型直接回答"
+            )
+            chunks = []
         related: list[str] = []
         for chunk in chunks:
             point_id = chunk.metadata.get("knowledge_point_id")

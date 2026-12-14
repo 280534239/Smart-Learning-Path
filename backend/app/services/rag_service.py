@@ -198,36 +198,63 @@ class RAGService:
             anonymized_telemetry=False,
             allow_reset=True,
         )
+        self._client = chromadb.PersistentClient(
+            path=str(CHROMA_DIR),
+            settings=chroma_settings,
+        )
         try:
-            self._client = chromadb.PersistentClient(
-                path=str(CHROMA_DIR),
-                settings=chroma_settings,
-            )
-            collection, existing = self._prepare_collection(
+            collection = self._sync_documents(
                 self._client,
+                documents,
                 allow_recreate=True,
             )
+            self._verify_collection(collection)
         except Exception:
             logger.exception(
-                "ChromaDB 持久化索引不可用，回退到内存索引"
+                "ChromaDB 持久化索引校验失败，正在重置并重建"
             )
-            self._client = chromadb.EphemeralClient(
-                settings=chroma_settings
-            )
-            collection, existing = self._prepare_collection(
-                self._client,
-                allow_recreate=False,
-            )
+            try:
+                self._client.reset()
+                collection = self._sync_documents(
+                    self._client,
+                    documents,
+                    allow_recreate=True,
+                )
+                self._verify_collection(collection)
+            except Exception:
+                logger.exception(
+                    "ChromaDB 持久化索引重建失败，回退到内存索引"
+                )
+                self._client = chromadb.EphemeralClient(
+                    settings=chroma_settings
+                )
+                collection = self._sync_documents(
+                    self._client,
+                    documents,
+                    allow_recreate=False,
+                )
 
         self._collection = collection
 
+    def _sync_documents(
+        self,
+        client: chromadb.ClientAPI,
+        documents: list[IndexedDocument],
+        *,
+        allow_recreate: bool,
+    ) -> chromadb.Collection:
+        """同步当前业务数据并返回可以查询的集合。"""
+        collection, existing = self._prepare_collection(
+            client,
+            allow_recreate=allow_recreate,
+        )
         current_ids = {document.id for document in documents}
         stale_ids = set(existing.get("ids", [])) - current_ids
         if stale_ids:
-            self._collection.delete(ids=sorted(stale_ids))
+            collection.delete(ids=sorted(stale_ids))
 
         if documents:
-            self._collection.upsert(
+            collection.upsert(
                 ids=[document.id for document in documents],
                 documents=[
                     document.document for document in documents
@@ -236,6 +263,19 @@ class RAGService:
                     document.metadata for document in documents
                 ],
             )
+        return collection
+
+    @staticmethod
+    def _verify_collection(collection: chromadb.Collection) -> None:
+        """执行一次真实查询，确保底层向量索引可以读取。"""
+        collection.count()
+        if collection.count() == 0:
+            return
+        collection.query(
+            query_texts=["索引健康检查"],
+            n_results=1,
+            include=["documents"],
+        )
 
     def _prepare_collection(
         self,
@@ -251,17 +291,29 @@ class RAGService:
         )
         try:
             existing = collection.get(include=[])
+            collection.count()
         except Exception:
             if not allow_recreate:
                 raise
-            logger.warning("ChromaDB 集合损坏，正在重建: %s", COLLECTION_NAME)
-            client.delete_collection(COLLECTION_NAME)
+            logger.warning(
+                "ChromaDB 集合损坏，正在重建: %s",
+                COLLECTION_NAME,
+                exc_info=True,
+            )
+            try:
+                client.delete_collection(COLLECTION_NAME)
+            except Exception:
+                logger.exception(
+                    "ChromaDB 集合删除失败，正在重置本地索引"
+                )
+                client.reset()
             collection = client.get_or_create_collection(
                 name=COLLECTION_NAME,
                 embedding_function=HashingEmbeddingFunction(),
                 metadata={"hnsw:space": "cosine"},
             )
             existing = collection.get(include=[])
+            collection.count()
         return collection, existing
 
     async def _ensure_initialized(self) -> None:
@@ -296,24 +348,42 @@ class RAGService:
         top_k: int = 4,
     ) -> list[RAGChunk]:
         """检索最相关的 3 到 5 个知识片段。"""
-        await self._ensure_initialized()
-        subject_list = await knowledge_service.list_subjects()
-        current_subjects = frozenset(
-            item.subject for item in subject_list.subjects
-        )
-        if current_subjects != self._indexed_subjects:
-            await self.initialize(force=True)
-        assert self._collection is not None
-        if self._collection.count() == 0:
-            return []
+        try:
+            await self._ensure_initialized()
+            subject_list = await knowledge_service.list_subjects()
+            current_subjects = frozenset(
+                item.subject for item in subject_list.subjects
+            )
+            if current_subjects != self._indexed_subjects:
+                await self.initialize(force=True)
+            assert self._collection is not None
+            if await asyncio.to_thread(self._collection.count) == 0:
+                return []
 
-        return await asyncio.to_thread(
-            self._retrieve_sync,
-            query,
-            subject,
-            knowledge_context,
-            max(3, min(top_k, 5)),
-        )
+            return await asyncio.to_thread(
+                self._retrieve_sync,
+                query,
+                subject,
+                knowledge_context,
+                max(3, min(top_k, 5)),
+            )
+        except Exception:
+            logger.exception("RAG 检索失败，尝试重建索引")
+            try:
+                await self.initialize(force=True)
+                assert self._collection is not None
+                if await asyncio.to_thread(self._collection.count) == 0:
+                    return []
+                return await asyncio.to_thread(
+                    self._retrieve_sync,
+                    query,
+                    subject,
+                    knowledge_context,
+                    max(3, min(top_k, 5)),
+                )
+            except Exception:
+                logger.exception("RAG 索引重建失败，跳过知识片段检索")
+                return []
 
     def _retrieve_sync(
         self,
